@@ -1,0 +1,188 @@
+ Using Millepede version 05.01.08
+  
+ Log-file Millepede II-P                        Mon Dec  7 11:31:49 2026
+                                                pcadpmgwork.dyndns.cern.
+  
+ Text and data files:
+  1  text             mp2con.txt
+  2  Fortran_binary   mp2tst.bin
+  
+ LOOP1: starting
+ LOOP1:          20  labels from txt data stored
+ LOOP1: reading data files
+ LOOP1:         700  is total number nTotalGlobalPar of labels/parameters
+ LOOP1:           0  is number of pre-sigmas
+ LOOP1:         700  is number nVarGlobalPar of variable parameters
+ LOOP1: counting records, NO iteration of entries cut !
+ LOOP1:         700  is total number nTotalParGroups of label/parameter groups
+  
+     NREC =        100000 = number of records
+   nbEqRe =       1399929 = number of equations (measurements)
+   nbEqWi =       1399929 = number of equations with global parameters
+   nbGlob =       1799865 = number of global derivatives
+  MREQENF =            50 = required number of entries (recs in binary files)
+  MREQENA =            10 = required number of entries (from accepted fits)
+ LOOP1: ending
+  
+  
+ LOOP2: starting
+ LOOP2: start event reading
+ LOOP2: event reading ended - end of data
+  
+ nTotalGl =           700 = total number of parameters
+                      (all parameters, appearing in binary files)
+ nVarGlob =           700 = number of variable parameters
+                      (appearing in fit matrix/vectors)
+ nAllActi =           700 = number of all parameters
+                      (including Lagrange multiplier or reduced)
+ nTotalPa =           700 = total number of parameter groups
+ nVarParG =           700 = number of variable parameter groups
+  nFitPar =           696 = number of fit parameters
+     NOFF =        244650 = max number of off-diagonal elements
+ nConstra =             4 = number of constraints
+ nGlobalM =            18 = max number of global parameters in an event
+ nLocalMa =             4 = max number of local parameters in an event
+ nEqMaxPe =            14 = max number of equations in an event
+   NCACHE =     600000000 = number of words for caching
+                      cache splitting   37.3 %   4.4 %  58.3 %
+  
+  
+ Solution method and matrix-storage mode:
+      METSOL = 7:  LAPACK factorization
+                   with           3  iterations
+      MATSTO = 1:  full symmetric matrix, (n*n+n)/2 elements
+ Convergence assumed, if expected dF <  0.8000    
+ Constraints handled by elimination
+ Rank of product matrix of constraints is           4  for           4  constraint equations
+  
+    Cut values of Chi^2/Ndf and Chi2,
+    corresponding to 2 and 3 standard deviations
+    Ndf  Chi^2/Ndf(2)  Chi^2(2)     Chi^2/Ndf(3)  Chi^2(3)
+     1       4.000         4.0          9.000         9.0
+     2       3.090         6.2          5.915        11.8
+     3       2.675         8.0          4.718        14.2
+     4       2.429         9.7          4.063        16.3
+     5       2.263        11.3          3.641        18.2
+     6       2.141        12.8          3.344        20.1
+     7       2.048        14.3          3.121        21.8
+     8       1.974        15.8          2.947        23.6
+     9       1.912        17.2          2.806        25.3
+    10       1.861        18.6          2.690        26.9
+    12       1.779        21.3          2.508        30.1
+    14       1.716        24.0          2.371        33.2
+    16       1.666        26.7          2.263        36.2
+ LOOP2: ending
+  
+ Down-weighting of outliers in           3  iterations
+ Cut on downweight fraction  0.100000001    
+  
+ Solution algorithm: 
+ ========================================
+                         solution method:   LAPACK factorization (DPPTRF)
+            convergence limit at Delta F=   0.80E+00
+            maximum number of iterations=   3
+                        using pre-sigmas:   no
+                          regularization:   no
+            Down-weighting of outliers in   3 iterations
+               Cut on downweight fraction   0.10E+00
+ Checking feasibility of parameters:
+    parameters are feasible  (i.e. satisfy constraints)
+ No rank defect of the symmetric matrix
+  
+ it fc   fcn_value dfcn_exp  slpr costh  iit st ls  step cutf rejects hhmmss FMS
+ -- -- ----------- --------  ---- -----  --- -- -- ----- ---- ------- ------ ---
+  0  1 0.24276E+08                                        0.0       0  00001 FMS
+  
+ PTLINE: line-search method based on slopes with sufficient slope-decrease
+ PTLDEF: slope ratio limit=  0.50000000000000000     
+ PTLDEF: maximum step =   10.000000000000000     
+ PTLDEF:           1  <= nr of calls <=          10
+  i      x              F(x)         F'(X)          minimum     F'(X)
+  0    0.000000       0.00000     -0.225886E+08    0.000000     ratio
+  1    1.000000 L*  -0.114336E+08  -2289.81        1.000101     0.000
+ PTLINE: INFO=1  convergence reached
+  
+  1  2 0.14092E+07 0.23E+08 0.000 0.683    0  0  1 1.000  0.0    4425  00001 F  
+                                                                       00000   S
+  2  3 0.14091E+07 0.15E+03 0.290 0.108    0  0 -1 1.000  0.0    4424  00001 F  
+  
+ PTLINE: line-search method based on slopes with sufficient slope-decrease
+ PTLDEF: slope ratio limit=  0.50000000000000000     
+ PTLDEF: maximum step =   10.000000000000000     
+ PTLDEF:           3  <= nr of calls <=          10
+  i      x              F(x)         F'(X)          minimum     F'(X)
+  0    0.000000       0.00000      -149.973        0.000000     ratio
+  1    1.000000      -34.3921      -43.5047        1.408617     0.290
+  2    1.408617 L*   -16.7509     -0.349673        1.411928     0.002
+ PTLINE: INFO=1  convergence reached
+  
+     4 0.14091E+07          0.002                1 1.409         4421  00001 F  
+                                                                       00000   S
+  3  5 0.14091E+07 0.17E+01 0.249 0.073    0  0 -1 1.000  0.0    4419  00001 F  
+  
+ PTLINE: line-search method based on slopes with sufficient slope-decrease
+ PTLDEF: slope ratio limit=  0.50000000000000000     
+ PTLDEF: maximum step =   10.000000000000000     
+ PTLDEF:           3  <= nr of calls <=          10
+  i      x              F(x)         F'(X)          minimum     F'(X)
+  0    0.000000       0.00000      -1.72940        0.000000     ratio
+  1    1.000000 L   -0.390910     -0.431365        1.332320     0.249
+  2    1.332320 *R  -0.226768      0.362277E-02    1.329553     0.002
+ PTLINE: INFO=1  convergence reached
+  
+     6 0.14091E+07          0.002                1 1.332         4419  00001 F  
+  
+ Sum(Chi^2)/Sum(Ndf) =   1409137.8670664101     
+                     / (               999929 -         696 )
+                     =   1.4102195054270728     
+  
+             with correction for down-weighting      1.51213753    
+  
+ In total 2 +           6  loops through the data files
+ Times [in sec] for     text processing       0.001
+                                  LOOP1       0.343
+                                  LOOP2       0.316
+   func. value                                0.756 *  5.
+   func. value, global matrix, solution       1.374 *  1.
+                           new solution       0.000 *  2.
+
+ Total time =           6  seconds =           0  h           0  m           6  seconds
+ end                                            Mon Dec  7 11:31:52 2026
+  
+      Peak dynamic memory allocation:    2.411037 GB
+  
+ Data records rejected in last iteration:   
+                 4419  (local fit with large Chi2(Ndf))
+  
+  
+             Explanation of iteration table
+             ==============================
+       it =  iteration number. Global parameters are improved for it > 0.
+             First function evaluation is called iteraton 0.
+       fc =  number of function evaluations.
+fcn_value =  value of 2 x Likelihood function (LF).
+             The final value is the chi^2 value of the fit and should
+             be about equal to the NDF (see below).
+ dfcn_exp =  expected reduction of the value of the Likelihood function (LF)
+     slpr =  ratio of the actual slope to inital slope.
+    costh =  cosine of angle between search direction and -gradient
+       ls =  line search info
+             < 0    recalculate function
+             = 0:   N or STP lt 0 or step not descending
+             = 1:   Linesearch convergence conditions reached
+             = 2:   interval of uncertainty at lower limit
+             = 3:   max nr of line search calls reached
+             = 4:   step at the lower bound
+             = 5:   step at the upper bound
+             = 6:   rounding error limitation
+     step =  the factor for the Newton step during the line search. Usually
+             a value of 1 gives a sufficient reduction of the LF. Oherwise
+             other step values are tried.
+     cutf =  cut factor. Local fits are rejected, if their chi^2 value
+             is larger than the 3-sigma chi^2 value times the cut factor.
+             A cut factor of 1 is used finally, but initially a larger
+             factor may be used. A value of 0.0 means no cut.
+  rejects =  total number of rejected local fits.
+   hmmsec =  the time in hours (h), minutes (mm) and seconds.
+      FMS =  calculation of Function value, Matrix, Solution.
+  
