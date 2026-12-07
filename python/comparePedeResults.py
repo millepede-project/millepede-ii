@@ -27,7 +27,7 @@
 def getParser():
     from argparse import ArgumentParser 
     ap = ArgumentParser("compareResults")
-    ap.add_argument("--mode",type=str,choices=["res","log","mon"],default=None) 
+    ap.add_argument("--mode",type=str,choices=["res","log","mon","end"],default=None) 
     ap.add_argument("ref",type=str)
     ap.add_argument("test",type=str) 
     ap.add_argument("--lines","-l",type=int,default=-1) 
@@ -167,6 +167,8 @@ def compareResiduals(refFile,testFile,lines):
 
     # Now validate each cycle separately 
     for cycle, resRef in refResult.items():
+         if cycle not in testResult:
+              continue # already reported as a difference above
          print (f" -> Validating residuals for cycle {cycle}") 
          success = compareResidualsCycle(resRef, testResult[cycle],lines) and success
     return success 
@@ -227,6 +229,20 @@ def compareLogs(refFile,testFile,lines):
     print (f" Compared {nComp} fit iterations, of which {goodComp} agree.")
     return success 
 
+def parseEndFile(theFile):
+    with open(theFile,"r") as fin:
+        text = fin.read().strip()
+    return int(text.split()[0]), text
+
+def compareEnd(refFile,testFile):
+    refCode, refText = parseEndFile(refFile)
+    testCode, testText = parseEndFile(testFile)
+    if refCode != testCode:
+        print (f"=== Difference: End status is '{testText}' in test, and '{refText}' in ref")
+        return False
+    print (f" End status agrees: '{testText}'")
+    return True
+
 def compareResidualsCycle(refResult,testResult,lines):
     success = True 
 
@@ -255,10 +271,10 @@ def compareResidualsCycle(refResult,testResult,lines):
         rmsRef = results[2]
         sigmaRef = results[3]
         try:
-            obsTest = results[0]
-            medianTest = results[1]
-            rmsTest = results[2]
-            sigmaTest = results[3]
+            obsTest = testResult[label][0]
+            medianTest = testResult[label][1]
+            rmsTest = testResult[label][2]
+            sigmaTest = testResult[label][3]
         except KeyError:
              continue # should already have been printed in the check above 
         
@@ -306,6 +322,8 @@ if __name__ == "__main__":
         success = compareResiduals(args.ref,args.test,args.lines)
     elif runMode == "log":
         success = compareLogs(args.ref,args.test,args.lines)
+    elif runMode == "end":
+        success = compareEnd(args.ref,args.test)
     
     if not success:
          print ("!!!!!! Ref and Test show differences. !!!!!!")

@@ -3,6 +3,7 @@
 # Full list of recent changes
 
 Changes are presented in reverse chronological order.
+-  2026-12-07: Fix bug in built in test config, add extra CI testing. 
 -  2026-12-07: Fix lookup of LAPACK in the CMakeLists file
 -  2026-11-10: Update auto-downloaded Mille version to latest recommended 
 -  2026-10-22: Bugfix: Inconsistent weights with iterative outlier downweighting  

@@ -9602,6 +9602,7 @@ SUBROUTINE filetc
     INTEGER(mpi) :: ia
     INTEGER(mpi) :: iargc
     INTEGER(mpi) :: ib
+    INTEGER(mpi) :: ibf
     INTEGER(mpi) :: ie
     INTEGER(mpi) :: ierrf
     INTEGER(mpi) :: ieq
@@ -9682,12 +9683,20 @@ SUBROUTINE filetc
                 STOP
             END IF
         ELSE
-            IF(INDEX(text(ia:ib),'b') /= 0) THEN
+            ! single letter flags only before '=', values (e.g. '-t=BRLC') may contain flag letters
+            ibf=INDEX(text(ia:ib),'=')
+            IF (ibf > 0) THEN
+                ibf=ia+ibf-2
+            ELSE
+                ibf=ib
+            END IF
+            IF(INDEX(text(ia:ibf),'b') /= 0) THEN
                 mdebug=3 ! debug flag
                 WRITE(*,*) 'Debugging requested'
             END IF
-            it=INDEX(text(ia:ib),'t')
+            it=INDEX(text(ia:ibf),'t')
             IF(it /= 0) THEN
+                ictest=1  ! internal test files
                 ieq=INDEX(text(ia+it:ib),'=')+it
                 IF (it /= ieq) THEN
                     IF (INDEX(text(ia+ieq:ib),'SL0' ) /= 0) ictest=2
@@ -9697,19 +9706,18 @@ SUBROUTINE filetc
                     IF (INDEX(text(ia+ieq:ib),'BRLC') /= 0) ictest=6
                 END IF
             END IF
-            it=INDEX(text(ia:ib),'n')
+            it=INDEX(text(ia:ibf),'n')
             IF(it /= 0) THEN
-                ictest=1  ! internal test files
                 ieq=INDEX(text(ia+it:ib),'=')+it
                 IF (it /= ieq) THEN
                     CALL ratext(text(ia+ieq:nab),nums,dnum,mnum) ! translate text to DP numbers
                     IF (nums > 0) ntestEvents=INT(dnum(1),mpi)
                 END IF
             END IF
-            IF(INDEX(text(ia:ib),'s') /= 0) isubit=1  ! like "subito"
-            IF(INDEX(text(ia:ib),'f') /= 0) iforce=1  ! like "force"
-            IF(INDEX(text(ia:ib),'c') /= 0) icheck=1  ! like "checkinput"
-            IF(INDEX(text(ia:ib),'C') /= 0) icheck=2  ! like "checkinput 2"
+            IF(INDEX(text(ia:ibf),'s') /= 0) isubit=1  ! like "subito"
+            IF(INDEX(text(ia:ibf),'f') /= 0) iforce=1  ! like "force"
+            IF(INDEX(text(ia:ibf),'c') /= 0) icheck=1  ! like "checkinput"
+            IF(INDEX(text(ia:ibf),'C') /= 0) icheck=2  ! like "checkinput 2"
         END IF
         IF(i == iargc()) WRITE(*,*) '--------------------- '
     END DO

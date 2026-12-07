@@ -72,33 +72,66 @@ unit-tests:
     - cd build 
     - ctest -v
 
-pede-runs: 
-  stage: test
-  image: ${MP2_DEV_IMAGE}
-  needs: 
-    - build-job
-  script: 
-    - ls 
-    - source install/mp2setup.sh
-    - pede -t 
-
-
+# Physics regression tests: one job per built-in pede test model.
+# The pede outputs are kept as artifacts, to update the references.
 test-align: 
   stage: test
   needs: 
     - build-job
   image: ${MP2_DEV_IMAGE}
+  parallel:
+    matrix:
+      - TEST_MODEL: [WC, SL0, SLE, BP, BRLF, BRLC]
   script: 
     - source install/mp2setup.sh
-    - pede -t=BRLF -n=100000  
-    - pede CI/mp2str.txt | tee test.run.log
-    - python3 -m Millepede.comparePedeResults CI/refFiles/millepede.res millepede.res 
-    - python3 -m Millepede.comparePedeResults CI/refFiles/millepede.log millepede.log 
-    - python3 -m Millepede.comparePedeResults CI/refFiles/millepede.mon millepede.mon 
+    - CI/runTestModel.sh $TEST_MODEL 100000
+  artifacts:
+    when: always
+    name: "pede-test-${TEST_MODEL}"
+    paths:
+      - millepede.res
+      - millepede.log
+      - millepede.mon
+      - millepede.end
+      - test.gen.log
+      - test.run.log
   allow_failure:  
     exit_codes:
+      # 99: expected for non-material tests
       - 99
-    
+
+# Alternative build configurations: build, run the unit tests,
+# then a quick pede run. 
+.build-variant:
+  stage: test
+  image: ${MP2_DEV_IMAGE}
+  needs: []
+  script:
+    - cmake -S . -B build -DCMAKE_INSTALL_PREFIX=$PWD/install -DBUILD_TESTS=on $CMAKE_EXTRA_ARGS
+    - cmake --build build -j $(nproc)
+    - cmake --install build
+    - source install/mp2setup.sh
+    - (cd build && ctest --output-on-failure)
+    - CI/quickTest.sh 10000
+
+build-variant:
+  extends: .build-variant
+  parallel:
+    matrix:
+      - VARIANT: no-lapack
+        CMAKE_EXTRA_ARGS: "-DSUPPORT_LAPACK=OFF"
+      - VARIANT: no-openmp
+        CMAKE_EXTRA_ARGS: "-DSUPPORT_OPENMP=OFF"
+      - VARIANT: no-root
+        CMAKE_EXTRA_ARGS: "-DSUPPORT_ROOT=OFF"
+
+# Debug build (-fcheck=all, floating point traps). Allowed to fail until it
+# has been confirmed stable in CI (the underflow trap may fire on benign underflows).
+build-debug:
+  extends: .build-variant
+  variables:
+    CMAKE_EXTRA_ARGS: "-DDEBUG=ON"
+  allow_failure: true
 
 runtime-image:
   stage: deploy 
