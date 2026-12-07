@@ -22,10 +22,11 @@
 
 !> Functions to manage parameters
 !!
-MODULE mppar    
-    USE mpmod
-    USE mpdalc
+MODULE mppar
+    USE mpdef
     IMPLICIT NONE
+    PRIVATE
+    PUBLIC :: iprime, useone, indexOfGlobalLabel, upone, prepareRecords
 
     contains 
         
@@ -87,7 +88,8 @@ MODULE mppar
 
     !> Make usable (sort items and redefine hash indices).
     SUBROUTINE useone
-        USE mpmod
+        USE mpmod, ONLY: globalParLabelIndex, globalParLabelCounter, globalParHashTable, &
+            globalParHeader
 
         IMPLICIT NONE
         INTEGER(mpi) :: i
@@ -115,7 +117,8 @@ MODULE mppar
 
 
     INTEGER(mpi) FUNCTION indexOfGlobalLabel(item)             ! translate 1-D identifier to nrs
-        USE mpmod
+        USE mpmod, ONLY: lunlog, lvllog, globalParLabelIndex, globalParLabelCounter, &
+            globalParHashTable, globalParHeader
         USE mpdalc
 
         IMPLICIT NONE
@@ -184,7 +187,8 @@ MODULE mppar
 
     !> Update, redefine hash indices.
     SUBROUTINE upone
-        USE mpmod
+        USE mpmod, ONLY: lunlog, lvllog, globalParLabelIndex, globalParLabelCounter, &
+            globalParHashTable, globalParHeader
         USE mpdalc
 
         IMPLICIT NONE
@@ -259,7 +263,11 @@ MODULE mppar
     !!                 >0: use index table, can be parallelized, optional scale errors 
     !!
     SUBROUTINE prepareRecords(mode)
-        USE mpmod
+        USE mpmod, ONLY: scaleErrors, errorScaleFactor, nbEqRead, nbEqWithGlobPar, nbGlobDeriv, &
+            nbReadRecords, readBufferPointer, readBufferDataI, readBufferDataD
+#ifndef __PGIC__
+        USE mpmod, ONLY: nOMPThreads
+#endif
 
         IMPLICIT NONE
 

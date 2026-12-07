@@ -31,7 +31,18 @@
 
 !> Millepede II main program \ref sssec-stalone "Pede".
 PROGRAM mptwo
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: ictest, metsol, mprint, mreqenf, nloopn, lhuber, chicut, chirem, nrecpr, &
+        nrecp2, nrec1, nrec2, value1, value2, dwcut, nhistp, nrec3, nOMPThreads, mxrec, lfitnp, &
+        cacheBufferSize, numberOfReadingThreads, mnrsit, memdbg, icheck, iteren, lunmon, lunlog, &
+        lvllog, nEmptyConstraints, nrejec, times, globalParameter, globalMatD, globalChi2SumD, &
+        globalChi2SumI, globalNdfSum, globalNdfSumW, globalParLabelIndex, readBufferInfo, &
+        lenPostProc, cPostProc, recordNbInFile, jfd, dfd, cfd, nBinaryFiles
+#ifdef LAPACK64
+#ifdef PARDISO
+    USE mpmod, ONLY: ipdmem
+#endif
+#endif
     USE mpdalc
     USE mptest1, ONLY: nplan,del,dvd
     USE mptest2, ONLY: nlyr,nmx,nmy,sdevx,sdevy,ntot
@@ -535,7 +546,9 @@ END PROGRAM mptwo                              ! Mille
 !! \param [in]  variableParIndex index of variable parameter
 
 SUBROUTINE solglo(variableParIndex)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mbandw, mrestl, nAllActivePar, globalParameter, globalCorrections, &
+        globalParStart, globalParPreSigma, globalVector, globalParLabelIndex, globalParVarToTotal
     USE minresModule, ONLY: minres
 
     IMPLICIT NONE
@@ -619,7 +632,10 @@ END SUBROUTINE solglo
 !! \param [in]  variableParIndex index of variable parameter
 
 SUBROUTINE solgloqlp(variableParIndex)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mbandw, mrestl, mrtcnd, mrmode, nAllActivePar, globalParameter, &
+        globalCorrections, globalParStart, globalParPreSigma, globalVector, globalParLabelIndex, &
+        globalParVarToTotal
     USE minresqlpModule, ONLY: minresqlp
 
     IMPLICIT NONE
@@ -702,7 +718,10 @@ END SUBROUTINE solgloqlp
 
 !> Add \ref par-glowithcon "constraint" information to matrix and vector.
 SUBROUTINE addcst
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: icalcm, nVarGlobalPar, nAllActivePar, nConstraints, globalParameter, &
+        globalVector, vecConsResiduals, vecConsStart, matConsSort, globalParLabelIndex, &
+        lenConstraints, listConstraints
     USE mppar 
     IMPLICIT NONE
     REAL(mpd) :: climit
@@ -775,7 +794,10 @@ END SUBROUTINE addcst
 !! Group constraints using all parameters (exploiting sparsity), resolve redundancy constraints.
 !!
 SUBROUTINE grpcon
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: icheck, irslvrc, nTotalGlobalPar, nConstraints, nConstraintGroups, &
+        globalParCons, vecConsStart, matConsRanges, matConsSort, matConsGroups, &
+        globalParLabelIndex, globalParLabelCounter, lenConstraints, listConstraints
     USE mpdalc
     USE mppar 
 
@@ -1075,7 +1097,11 @@ END SUBROUTINE grpcon
 !! Check constraints, combine groups into non overlapping blocks.
 
 SUBROUTINE prpcon
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: icheck, iskpec, nTotalGlobalPar, nConstraints, nEmptyConstraints, &
+        nConstraintGroups, nConstraintBlocks, mszcon, mszprd, globalParCons, vecConsStart, &
+        matConsRanges, matConsSort, matConsGroups, matConsBlocks, globalParLabelIndex, &
+        globalIndexRanges, lenConstraints, listConstraints
     USE mpdalc
     USE mppar
 
@@ -1375,7 +1401,12 @@ END SUBROUTINE prpcon
 !! Check rank of product matrix of constraints.
 
 SUBROUTINE feasma
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: isubit, iforce, icelim, icheck, monpg1, monpg2, lunlog, nVarGlobalPar, &
+        nFitPar, nConstraints, nParBlocks, nConstraintGroups, mszcon, mszprd, nmiss1, &
+        globalParameter, matConsProduct, vecConsResiduals, vecConsSolution, vecConsStart, &
+        matConsRanges, matConsSort, matConsGroups, matConsBlocks, globalParLabelIndex, &
+        globalParVarToTotal, matParBlockOffsets, listConstraints
     USE mpdalc
     USE mppar
     use mplapack
@@ -1551,7 +1582,10 @@ END SUBROUTINE feasma ! matrix for feasible solution
 !! \param [out] iact     =1 if correction needed, else =0
 !!
 SUBROUTINE feasib(concut,iact)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nVarGlobalPar, nConstraints, nConstraintGroups, globalParameter, &
+        matConsProduct, vecConsResiduals, vecConsSolution, vecConsStart, matConsSort, &
+        matConsGroups, globalParLabelIndex, globalParVarToTotal, listConstraints
     USE mpdalc
     USE mppar
 
@@ -1712,7 +1746,13 @@ END SUBROUTINE feasib ! make parameters feasible
 !!     NR  global derivative       label of global derivative
 !!
 SUBROUTINE readFromBinary(more)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mprint, nloopn, mxrec, cacheBufferSize, numberOfReadingThreads, icheck, &
+        keepOpen, ireeof, lunlog, nrec, nrecd, nrderr, nbReadRecords, numBlocks, sumRecords, &
+        skippedRecords, minRecordsInBlock, maxRecordsInBlock, readBufferInfo, readBufferPointer, &
+        readBufferDataI, readBufferDataF, readBufferDataD, recordNbInFile, integratedRecordNb, &
+        maxRecPerFile, fileLevelWeight, ifile, nBinaryFiles, nFortranFiles, nWeightedBinaryFiles, &
+        readBufferSize
     use MilleF
 
     IMPLICIT NONE
@@ -2083,7 +2123,8 @@ END SUBROUTINE readFromBinary
 !! \param [out]    nerr   error flags
 !!
 SUBROUTINE pechk(ibuf, nerr)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: readBufferPointer, readBufferDataI, readBufferDataD
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -2155,7 +2196,9 @@ END SUBROUTINE pechk
 !! Group parameters on level of equations or records (counting in addition).
 !!
 SUBROUTINE updateParGroups
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nOMPThreads, mcount, nbZeroGlobDeriv, nbReadRecords, globalParHeader, &
+        readBufferPointer, readBufferDataI, readBufferDataD, backIndexUsage
     USE mpdalc
     USE mppar 
 
@@ -2309,7 +2352,8 @@ END SUBROUTINE updateParGroups
 !! \param [in]    inde   index of last parmeters in read buffer
 !!
 SUBROUTINE pargrp(inds,inde)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: globalParLabelIndex, globalParLabelCounter, globalParHeader, readBufferDataI
 
     IMPLICIT NONE
 
@@ -2426,7 +2470,8 @@ END SUBROUTINE pargrp
 !! \param [out]    startSpecial    index to special data
 !!
 SUBROUTINE decodeNextMeasurement(endOfEntry,lastGlobal,startLocal,startGlobal,startSpecial)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: readBufferDataI, readBufferDataD
 
     IMPLICIT NONE
 
@@ -2477,7 +2522,15 @@ END SUBROUTINE decodeNextMeasurement
 !! fill matrix A.
 
 SUBROUTINE loopn
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, mreqena, nloopn, mbandw, chicut, chirem, nrecpr, nrecp2, nrec1, &
+        nrec2, isubit, nhistp, delfun, actfun, angras, iterat, nregul, icalcm, nbndr, nbdrx, &
+        nbndx, nrecer, nrec3, nOMPThreads, lfitnp, iforce, prange, ichkpg, imonit, nVarGlobalPar, &
+        nFitPar, nrejec, newite, ndfsum, iitera, ndefec, nalow, nxlow, fvalue, flines, sumndf, &
+        lenGlobalVec, globalParameter, globalParPreWeight, globalMatD, globalMatF, globalVector, &
+        globalCounter, matPreCond, indPreCond, measHists, globalParLabelIndex, &
+        globalParVarToTotal, writeBufferHeader, lenMeasurements, listMeasurements, jfd, dfd, cfd, &
+        nfiles
     USE mppar
 
     IMPLICIT NONE
@@ -2889,7 +2942,7 @@ END SUBROUTINE loopn                 ! loop with fits
 !! \param [in] lunp    unit number
 
 SUBROUTINE ploopa(lunp)
-    USE mpmod
+    USE mpdef
 
     IMPLICIT NONE
 
@@ -2910,7 +2963,9 @@ END SUBROUTINE ploopa   ! title for iteration
 !! \param [in] lunp    unit number
 
 SUBROUTINE ploopb(lunp)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nloopn, chicut, delfun, angras, iterat, nrejec, stepl, iitera, istopa, &
+        lsinfo, rstart, deltim, lcalcm, fvalue
 
     IMPLICIT NONE
     INTEGER(mpi) :: ma
@@ -2967,7 +3022,8 @@ END SUBROUTINE ploopb ! iteration line
 !! \param [in] lunp    unit number
 
 SUBROUTINE ploopc(lunp)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nloopn, nrejec, stepl, lsinfo, rstart, deltim, lcalcm, fvalue
 
     IMPLICIT NONE
     INTEGER(mpi) :: ma
@@ -3015,7 +3071,8 @@ END SUBROUTINE ploopc                   ! sub-iteration line
 !! \param [in] lunp    unit number
 
 SUBROUTINE ploopd(lunp)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: rstart, deltim, lcalcm
     IMPLICIT NONE
     INTEGER :: minut
     INTEGER :: nhour
@@ -3132,7 +3189,9 @@ END SUBROUTINE explfc
 !! \param [in]  add summand
 
 SUBROUTINE mupdat(i,j,add)       !
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, matsto, matbsz, mbandw, nVarGlobalPar, globalMatD, globalMatF, &
+        globalRowOffsets, matPreCond, indPreCond, offPreCond
 
     IMPLICIT NONE
 
@@ -3217,7 +3276,9 @@ END SUBROUTINE mupdat
 !! \param [in]  sub subtrahends matrix ('small', number of elements fits in 'mpi')
 
 SUBROUTINE mgupdt(i,j1,j2,il,jl,n,sub) 
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, matbsz, globalMatD, globalMatF, globalRowOffsets, &
+        globalAllIndexGroups, csr3RowOffsets
 
     IMPLICIT NONE
 
@@ -3385,7 +3446,18 @@ END SUBROUTINE mgupdt
 !! \param [in,out]  ndff     sum(ndf) per binary file
 
 SUBROUTINE loopbf(nrej,numfil,naccf,chi2f,ndff)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mdebug, nloopn, lhuber, chicut, chhuge, nrecpr, nrecp2, nrec1, nrec2, value1, &
+        value2, dwcut, iterat, icalcm, nbndr, nbdrx, nbndx, nrecer, nrec3, nOMPThreads, lfitnp, &
+        lfitbb, imonit, measBins, imonmd, monpg1, cndlmx, lunlog, nVarGlobalPar, nAllActivePar, &
+        nGlobalMaxPerRec, nEqMaxPerRec, newite, nspc, numMeas, measBinSize, nbReadRecords, &
+        globalParameter, globalVector, globalCounter, measIndex, measHists, measRes, &
+        globalParLabelIndex, globalAllParToGroup, globalAllIndexGroups, readBufferPointer, &
+        readBufferDataI, readBufferDataD, globalIndexUsage, backIndexUsage, blvec, clmat, ibandh, &
+        vbnd, vbdr, aux, vbk, vzru, scdiag, scflag, localEquations, localCorrections, &
+        localWeights, localGlobalMatrix, localGlobalMap, localGlobalStructure, writeBufferInfo, &
+        writeBufferData, writeBufferIndices, writeBufferUpdates, writeBufferHeader, &
+        integratedRecordNb
 
     IMPLICIT NONE
     REAL(mpd) :: cauchy
@@ -4446,7 +4518,8 @@ END SUBROUTINE loopbf
 !> Print rejection statistics
 !!
 SUBROUTINE prtrej(lun)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nrejec
 
     IMPLICIT NONE
     INTEGER(mpi), INTENT(IN)                      :: lun
@@ -4475,7 +4548,12 @@ END SUBROUTINE prtrej
 !! - Entries from binary files or during iterations
 !!
 SUBROUTINE prtglo
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, mreqena, igcorr, ipcntr, nTotalGlobalPar, nVarGlobalPar, &
+        nAllActivePar, globalParameter, globalParStart, globalParPreSigma, globalParComments, &
+        globalMatD, globalRowOffsets, globalCounter, workspaceDiag, workspaceEigenValues, &
+        workspaceEigenVectors, globalParLabelIndex, globalParLabelCounter, globalParLabelZeros, &
+        globalParVarToTotal, listComments
 
     IMPLICIT NONE
     REAL(mps):: dpa
@@ -4662,7 +4740,11 @@ END SUBROUTINE prtglo    ! print final log file
 !! - Entries from binary files
 !!
 SUBROUTINE prtstat
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: ipcntr, icheck, nTotalGlobalPar, nTotalParGroups, nConstraintGroups, &
+        globalParameter, globalParPreSigma, globalParCons, globalParComments, matConsGroups, &
+        vecConsGroupCounts, globalParLabelIndex, globalParLabelCounter, globalParLabelZeros, &
+        globalParVarToTotal, globalTotIndexGroups, appearanceCounter, pairCounter, listComments
     USE mpdalc
 
     IMPLICIT NONE
@@ -4853,7 +4935,10 @@ END SUBROUTINE prtstat    ! print input statistics
 !! \param [out]  b   result vector B
 
 SUBROUTINE avprds(n,l,x,is,ie,b)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, mextnd, nOMPThreads, nAllActiveParGroups, nspc, globalMatD, &
+        globalMatF, globalRowOffsets, globalAllIndexGroups, sparseMatrixColumns, &
+        sparseMatrixOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -5067,7 +5152,10 @@ END SUBROUTINE avprds
 !! \param [out]  b   result vector B
 
 SUBROUTINE avprd0(n,l,x,b)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, mextnd, nOMPThreads, nAllActiveParGroups, nspc, globalMatD, &
+        globalMatF, globalRowOffsets, globalAllIndexGroups, sparseMatrixColumns, &
+        sparseMatrixOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -5235,7 +5323,9 @@ END SUBROUTINE avprd0
 !> Analyse sparsity structure.
 !!
 SUBROUTINE anasps
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, nAllActiveParGroups, nspc, globalAllIndexGroups, sparseMatrixColumns, &
+        sparseMatrixOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: ia
@@ -5329,7 +5419,8 @@ END SUBROUTINE anasps
 !! \param [in]   b   result vector B
 
 SUBROUTINE avprod(n,x,b)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nAllActivePar, vecXav, vecBav
 
     IMPLICIT NONE
 
@@ -5369,7 +5460,9 @@ END SUBROUTINE avprod
 !! \param  [out] iprc   precision (1: REAL(mpd), 2: REAL(mps)) 
 
 SUBROUTINE ijpgrp(itema,itemb,ij,lr,iprc)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nAllActiveParGroups, nspc, globalAllIndexGroups, sparseMatrixColumns, &
+        sparseMatrixOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: ispc
@@ -5467,7 +5560,8 @@ END SUBROUTINE ijpgrp
 !! \return  precision (1: REAL(mpd), 2: REAL(mps)) 
 
 FUNCTION ijprec(itema,itemb)  
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, nspc
 
     IMPLICIT NONE
 
@@ -5496,7 +5590,8 @@ END FUNCTION ijprec
 !! \return index (>(<) 0: double(single) precision element, =0: not existing)
 
 FUNCTION ijadd(itema,itemb)      ! index using "d" and "z"
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nAllActivePar, globalAllParToGroup, globalAllIndexGroups
 
     IMPLICIT NONE
 
@@ -5545,7 +5640,8 @@ END FUNCTION ijadd
 !! \return index ( <=0: not existing)
 
 FUNCTION ijcsr3(itema,itemb)      ! index using "d" and "z"
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nAllActivePar, csr3RowOffsets, csr3ColumnList
 
     IMPLICIT NONE
 
@@ -5603,7 +5699,8 @@ END FUNCTION ijcsr3
 !! \return value 
 
 FUNCTION matij(itema,itemb)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, matbsz, nAllActivePar, globalMatD, globalMatF, globalRowOffsets
 
     IMPLICIT NONE
 
@@ -5661,7 +5758,9 @@ END FUNCTION matij
 !!
 
 SUBROUTINE mhalf2
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nOMPThreads, nAllActiveParGroups, nspc, globalMatD, globalMatF, &
+        globalAllIndexGroups, sparseMatrixColumns, sparseMatrixOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -5775,7 +5874,17 @@ END SUBROUTINE sechms
 !! Iterate if records had been skipped due to too small read buffer size.
 !!
 SUBROUTINE loop1
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, mprint, mreqenf, mreqena, nhistp, nregul, regula, defaultPreSigma, &
+        mreqpe, msngpe, cacheBufferSize, numberOfReadingThreads, iteren, mcount, lunlog, &
+        nTotalGlobalPar, nVarGlobalPar, nTotalParGroups, nVarParGroups, nrec, nrecd, nbEqRead, &
+        nbEqWithGlobPar, nbGlobDeriv, nbZeroGlobDeriv, npresg, nrecal, skippedRecords, &
+        globalParameter, globalParCopy, globalParStart, globalParPreSigma, globalParPreWeight, &
+        globalParCons, globalParComments, globalParLabelIndex, globalParLabelCounter, &
+        globalParVarToTotal, globalParHeader, globalTotIndexGroups, readBufferPointer, &
+        readBufferDataI, readBufferDataF, readBufferDataD, lenParameters, listParameters, &
+        lenPresigmas, listPreSigmas, lenConstraints, listConstraints, lenMeasurements, &
+        listMeasurements, lenComments, listComments, readBufferSize
     USE mpdalc
     use mppar
 
@@ -6153,7 +6262,11 @@ END SUBROUTINE loop1
 !! Redefine variable and fixed global parameters (depending on updated entries).
 !!
 SUBROUTINE loop1i
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mreqenf, cacheBufferSize, numberOfReadingThreads, iteren, lunlog, &
+        nTotalGlobalPar, nVarGlobalPar, nbReadRecords, globalParLabelIndex, globalParLabelCounter, &
+        globalParHeader, readBufferPointer, readBufferDataI, readBufferDataF, readBufferDataD, &
+        readBufferSize
     USE mpdalc
     USE mppar
 
@@ -6275,7 +6388,24 @@ END SUBROUTINE loop1i
 !! Check constraints for rank deficit.
 
 SUBROUTINE loop2
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, matsto, matbsz, mprint, mdebug, mdebg2, mitera, mbandw, wolfc1, &
+        wolfc2, mrestl, nhistp, mreqpe, mhispe, msngpe, mextnd, nOMPThreads, mxrec, matmon, &
+        cacheBufferSize, fcache, numberOfReadingThreads, icelim, icheck, imonit, measBins, mcount, &
+        lunmon, lunlog, nTotalGlobalPar, nVarGlobalPar, nAllActivePar, nFitPar, nConstraints, &
+        nEmptyConstraints, nTotalParGroups, nVarParGroups, nAllActiveParGroups, nParBlocks, &
+        nConstraintGroups, nConstraintBlocks, nprecond, nGlobalMaxPerRec, nLocalMaxPerRec, &
+        nEqMaxPerRec, nrec, nbZeroGlobDeriv, dflim, nspc, numMeas, mpdbsz, ipdbsz, nbReadRecords, &
+        globalParCons, globalRowOffsets, vecConsStart, matConsSort, vecConsGroupCounts, &
+        matConsBlocks, measIndex, measHists, measRes, globalParLabelIndex, globalParLabelZeros, &
+        globalParVarToTotal, globalAllParToGroup, globalTotIndexGroups, globalAllIndexGroups, &
+        sparseMatrixColumns, sparseMatrixOffsets, csr3RowOffsets, csr3ColumnList, &
+        readBufferPointer, readBufferDataI, readBufferDataF, readBufferDataD, globalIndexUsage, &
+        backIndexUsage, appearanceCounter, pairCounter, globalIndexRanges, matParBlockOffsets, &
+        vecParBlockConOffsets, localGlobalMatrix, localGlobalMap, localGlobalStructure, &
+        writeBufferInfo, writeBufferData, writeBufferIndices, writeBufferUpdates, &
+        writeBufferHeader, listConstraints, lenMeasurements, listMeasurements, integratedRecordNb, &
+        readBufferSize
     USE mpdalc
     USE mppar
 
@@ -7531,7 +7661,9 @@ END SUBROUTINE loop2
 !! Read all data files again to monitor input residuals
 !!
 SUBROUTINE monres
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nloopn, nOMPThreads, measBins, imonmd, lunmon, nTotalGlobalPar, numMeas, &
+        measBinSize, measIndex, measHists, measRes, globalParLabelIndex
     USE mpdalc
 
     IMPLICIT NONE
@@ -7638,7 +7770,18 @@ END SUBROUTINE monres
 !! \param[in] msize number of words for storage of global matrix (double, single prec.)
 
 SUBROUTINE vmprep(msize)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, mbandw, nOMPThreads, nVarGlobalPar, nAllActivePar, nConstraintBlocks, &
+        mszpcc, nLocalMaxPerRec, nEqMaxPerRec, lenGlobalVec, globalCorrections, globalMatD, &
+        globalMatF, globalVector, globalCounter, vecXav, vecBav, matPreCond, indPreCond, &
+        blockPreCond, offPreCond, workspaceD, workspaceDiag, workspaceRow, workspaceLinesearch, &
+        workspaceDiagonalization, workspaceEigenValues, workspaceEigenVectors, workspaceI, &
+        matConsBlocks, blvec, clmat, ibandh, vbnd, vbdr, aux, vbk, vzru, scdiag, scflag, &
+        localEquations, localCorrections, localWeights
+#ifdef LAPACK64
+    USE mpmod, ONLY: icelim, ilperr, nFitPar, nParBlocks, lplwrk, lapackWORK, lapackIPIV, &
+        matParBlockOffsets, vecParBlockConOffsets
+#endif
     USE mpdalc
 
     IMPLICIT NONE
@@ -7836,7 +7979,11 @@ END SUBROUTINE vmprep
 !! Parallelized (SQMINL), solve A*x=b.
 
 SUBROUTINE minver
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: isubit, icalcm, iforce, icelim, monpg1, monpg2, lunlog, nVarGlobalPar, &
+        nAllActivePar, nFitPar, nParBlocks, ndefec, globalCorrections, globalMatD, &
+        globalRowOffsets, workspaceD, workspaceDiag, workspaceRow, workspaceI, vecConsResiduals, &
+        vecConsSolution, matParBlockOffsets, vecParBlockConOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -7949,7 +8096,10 @@ END SUBROUTINE minver
 !! Parallelized (CHDEC2), solve A*x=b with A=LDL^t positive definite.
 
 SUBROUTINE mchdec
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: isubit, icalcm, iforce, icelim, monpg1, monpg2, lunlog, nVarGlobalPar, &
+        nFitPar, nParBlocks, ndefec, globalCorrections, globalMatD, globalRowOffsets, &
+        vecConsResiduals, vecConsSolution, matParBlockOffsets, vecParBlockConOffsets
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -8055,7 +8205,11 @@ END SUBROUTINE mchdec
 
 !> Solution by diagonalization.
 SUBROUTINE mdiags
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nhistp, icalcm, monpg1, monpg2, lunlog, nVarGlobalPar, nAllActivePar, &
+        nFitPar, nConstraints, globalCorrections, globalMatD, globalVector, globalRowOffsets, &
+        workspaceD, workspaceDiag, workspaceDiagonalization, workspaceEigenValues, &
+        workspaceEigenVectors, workspaceI, vecConsResiduals, vecConsSolution
 
     IMPLICIT NONE
     REAL(mps) :: evalue
@@ -8204,7 +8358,9 @@ END SUBROUTINE mdiags
 
 !> Covariance matrix for diagonalization (,correction of eigenvectors).
 SUBROUTINE zdiags
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nVarGlobalPar, nFitPar, globalMatD, workspaceEigenValues, &
+        workspaceEigenVectors
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -8241,7 +8397,11 @@ END SUBROUTINE zdiags
 !! Use preconditioner with zero (precon) or finite (equdec) band width.
 
 SUBROUTINE mminrs
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mbandw, lprecm, mrestl, icalcm, mnrsit, monpg1, monpg2, lunlog, &
+        nVarGlobalPar, nAllActivePar, nFitPar, nConstraints, nprecond, mszpcc, iitera, istopa, &
+        globalCorrections, vecXav, vecBav, matPreCond, indPreCond, blockPreCond, workspaceD, &
+        vecConsResiduals, vecConsSolution
     USE minresModule, ONLY: minres
 
     IMPLICIT NONE
@@ -8339,7 +8499,11 @@ END SUBROUTINE mminrs
 !! Use preconditioner with zero (precon) or finite (equdec) band width.
 
 SUBROUTINE mminrsqlp
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: mbandw, lprecm, mrestl, mrtcnd, mrmode, icalcm, mnrsit, monpg1, monpg2, &
+        lunlog, nVarGlobalPar, nAllActivePar, nFitPar, nConstraints, nprecond, mszpcc, iitera, &
+        istopa, globalCorrections, vecXav, vecBav, matPreCond, indPreCond, blockPreCond, &
+        workspaceD, vecConsResiduals, vecConsSolution
     USE minresqlpModule, ONLY: minresqlp
 
     IMPLICIT NONE
@@ -8445,7 +8609,8 @@ END SUBROUTINE mminrsqlp
 !! \param [out]    y     result vector
 
 SUBROUTINE mcsolv(n,x,y)         !  solve M*y = x
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nVarGlobalPar, nprecond, mszpcc, matPreCond, blockPreCond
 
     IMPLICIT NONE
     INTEGER(mpi),INTENT(IN) :: n
@@ -8466,7 +8631,8 @@ END SUBROUTINE mcsolv
 !! \param [out]    y     result vector
 
 SUBROUTINE mvsolv(n,x,y)         !  solve M*y = x
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nprecond, mszpcc, matPreCond, indPreCond, blockPreCond
 
     IMPLICIT NONE
 
@@ -8499,7 +8665,25 @@ END SUBROUTINE mvsolv
 !! improved by \ref par-linesearch "line search".
 
 SUBROUTINE xloopn                !
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, matsto, mitera, nloopn, mbandw, lprecm, lhuber, chicut, chirem, &
+        dwcut, warnThresholdChi2, isubit, wolfc2, mrtcnd, mrmode, nofeas, delfun, angras, iterat, &
+        nregul, regula, defaultPreSigma, matrit, icalcm, mextnd, mnrsel, lsearch, ipcntr, icelim, &
+        imonit, scaleErrors, errorScaleFactor, monpg1, monpg2, lunmon, lunlog, nVarGlobalPar, &
+        nAllActivePar, nFitPar, nEmptyConstraints, nParBlocks, dflim, nrejec, times, stepl, &
+        ndfsum, iitera, lsinfo, rstart, deltim, npresg, nrecal, ndefec, ndefpg, nmiss1, nalow, &
+        nxlow, lcalcm, lbmnrs, fvalue, flines, sumndf, nrderr, globalParameter, globalParCopy, &
+        globalCorrections, globalMatD, globalVector, globalRowOffsets, workspaceDiag, &
+        workspaceLinesearch, globalParLabelIndex, globalParVarToTotal, matParBlockOffsets, &
+        vecParBlockConOffsets, nWeightedBinaryFiles
+#ifdef LAPACK64
+    USE mpmod, ONLY: ilperr, workspaceD, lapackIPIV
+#endif
+#ifdef LAPACK64
+#ifdef PARDISO
+    USE mpmod, ONLY: matbsz
+#endif
+#endif
     USE mppar
     use mplapack
 
@@ -9340,7 +9524,8 @@ END SUBROUTINE xloopn                ! standard solution
 !! - (bin) file with min/max rejection fraction 
 
 SUBROUTINE chkrej
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: recordNbInFile, jfd, fileLevelWeight, nBinaryFiles, nWeightedBinaryFiles
     USE mpdalc
 
     IMPLICIT NONE
@@ -9404,7 +9589,11 @@ END SUBROUTINE chkrej
 !! Open all binary files.
 
 SUBROUTINE filetc
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: ictest, ntestEvents, mprint, mdebug, isubit, iforce, icheck, keepOpen, times, &
+        mfd, lfd, nfd, recordNbInFile, integratedRecordNb, jfd, dfd, maxRecPerFile, cfd, ofd, &
+        fileLevelWeight, sfd, yfd, filnam, nfnam, tfd, ifile, nfiles, nBinaryFiles, nFortranFiles, &
+        nWeightedBinaryFiles
     USE mpdalc
     USE mptest2
 
@@ -9893,7 +10082,12 @@ END SUBROUTINE filetc
 !!     (number of words is multiple of 2, at least 6)
 
 SUBROUTINE filetx ! ---------------------------------------------------
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, matsto, mprint, mitera, mbandw, lunkno, lhuber, chicut, chirem, &
+        dwcut, lsearch, mpdbsz, numMeasurements, mfd, lfd, nfd, filnam, nfnam, tfd, nfiles
+#ifdef LAPACK64
+    USE mpmod, ONLY: lunlog
+#endif
 
     IMPLICIT NONE
     INTEGER(mpi) :: i
@@ -10237,7 +10431,25 @@ END FUNCTION nufile
 !! \param[in]  nline  line number
 !!
 SUBROUTINE intext(text,nline)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: metsol, matsto, mprint, mdebug, mdebg2, mreqenf, mreqena, mitera, mbandw, &
+        lprecm, lunkno, lhuber, chicut, chirem, chhuge, nrecpr, nrecp2, dwcut, warnThresholdChi2, &
+        isubit, wolfc1, wolfc2, mrestl, mrtcnd, mrmode, nofeas, nhistp, nregul, regula, &
+        defaultPreSigma, matrit, mreqpe, mhispe, msngpe, nOMPThreads, mxrec, matmon, lfitnp, &
+        lfitbb, mnrsel, cacheBufferSize, fcache, numberOfReadingThreads, iforce, igcorr, memdbg, &
+        prange, lsearch, ipcntr, iwcons, icelim, icheck, ichkpg, iteren, iskpec, irslvrc, imonit, &
+        measBins, imonmd, scaleErrors, errorScaleFactor, ireeof, mcount, monpg1, monpg2, cndlmx, &
+        dflim, lbmnrs, lenParameters, listParameters, lenPresigmas, listPreSigmas, lenConstraints, &
+        listConstraints, numMeasurements, lenMeasurements, listMeasurements, lenComments, &
+        listComments, lenPostProc, cPostProc
+#ifdef LAPACK64
+    USE mpmod, ONLY: ilperr
+#endif
+#ifdef LAPACK64
+#ifdef PARDISO
+    USE mpmod, ONLY: ipddbg, mpdbsz, ipdbsz, lenPARDISO, listPARDISO
+#endif
+#endif
     USE mptext
 
     IMPLICIT NONE
@@ -10292,21 +10504,21 @@ SUBROUTINE intext(text,nline)
 
     INTERFACE
         SUBROUTINE addItem(length,list,label,value)
-            USE mpmod
+            USE mpdef
             INTEGER(mpi), INTENT(IN OUT) :: length
             TYPE(listItem), DIMENSION(:), INTENT(IN OUT), ALLOCATABLE :: list
             INTEGER(mpi), INTENT(IN) :: label
             REAL(mpd), INTENT(IN) :: value
         END SUBROUTINE addItem
         SUBROUTINE addItemC(length,list,label,text)
-            USE mpmod
+            USE mpdef
             INTEGER(mpi), INTENT(IN OUT) :: length
             TYPE(listItemC), DIMENSION(:), INTENT(IN OUT), ALLOCATABLE :: list
             INTEGER(mpi), INTENT(IN) :: label
             CHARACTER(LEN = itemCLen), INTENT(IN) :: text
         END SUBROUTINE addItemC
         SUBROUTINE addItemI(length,list,label,ivalue)
-            USE mpmod
+            USE mpdef
             INTEGER(mpi), INTENT(IN OUT) :: length
             TYPE(listItemI), DIMENSION(:), INTENT(IN OUT), ALLOCATABLE :: list
             INTEGER(mpi), INTENT(IN) :: label
@@ -11538,7 +11750,9 @@ END SUBROUTINE binrwd
 
 !> Check (rank of) parameter groups.
 SUBROUTINE ckpgrp
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: nVarParGroups, ndefpg, globalParLabelIndex, globalParVarToTotal, &
+        globalAllIndexGroups
     USE mpdalc
 
     IMPLICIT NONE
@@ -11618,7 +11832,8 @@ END SUBROUTINE ckpgrp
                     
 !> Check global matrix.
 SUBROUTINE chkmat
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: matsto, nAllActivePar, globalMatD, globalRowOffsets
 
     IMPLICIT NONE
     INTEGER(mpl) :: i
@@ -11664,7 +11879,8 @@ END SUBROUTINE chkmat
 !! \param[in]  dw     weight (from binary file)
 
 SUBROUTINE addsums(ithrd, chi2, ndf, dw)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: globalChi2SumD, globalChi2SumI, globalNdfSum, globalNdfSumW
 
     IMPLICIT NONE
     REAL(mpd), INTENT(IN) :: chi2
@@ -11697,7 +11913,8 @@ END SUBROUTINE addsums
 !! \param[out]  wndf  weighted ndf sum
 
 SUBROUTINE getsums(chi2, ndf, wndf)
-    USE mpmod
+    USE mpdef
+    USE mpmod, ONLY: globalChi2SumD, globalChi2SumI, globalNdfSum, globalNdfSumW
 
     IMPLICIT NONE
     REAL(mpd), INTENT(OUT) ::chi2

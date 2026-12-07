@@ -25,10 +25,17 @@
     INCLUDE 'mkl_pardiso.f90'
 #endif
 
-MODULE mplapack    
-    USE mpmod
+MODULE mplapack
+    USE mpdef
     USE mpdalc
     IMPLICIT NONE
+    PRIVATE
+#ifdef LAPACK64
+    PUBLIC :: mdptrf, mdutrf, lpqldec, lpavat
+#ifdef PARDISO
+    PUBLIC :: mspardiso
+#endif
+#endif
 
 #ifdef LAPACK64
     contains 
@@ -39,6 +46,10 @@ MODULE mplapack
     !! or with A=LDL^t indefinite (Bunch-Kaufman, Lagrange multipliers)
 
     SUBROUTINE mdptrf
+        USE mpmod, ONLY: icalcm, icelim, monpg1, monpg2, ilperr, lunlog, nVarGlobalPar, &
+            nAllActivePar, nFitPar, nParBlocks, ndefec, globalCorrections, globalMatD, &
+            globalRowOffsets, workspaceDiag, lapackIPIV, vecConsResiduals, vecConsSolution, &
+            matParBlockOffsets, vecParBlockConOffsets
 
         IMPLICIT NONE
         INTEGER(mpi) :: i
@@ -185,6 +196,10 @@ MODULE mplapack
     !! or with A=LDL^t indefinite (Bunch-Kaufman, Lagrange multipliers)
 
     SUBROUTINE mdutrf
+        USE mpmod, ONLY: icalcm, icelim, monpg1, monpg2, ilperr, lunlog, nVarGlobalPar, &
+            nAllActivePar, nFitPar, nParBlocks, ndefec, globalCorrections, globalMatD, &
+            globalRowOffsets, workspaceDiag, lplwrk, lapackQL, lapackTAU, lapackWORK, lapackIPIV, &
+            vecConsResiduals, vecConsSolution, matParBlockOffsets, vecParBlockConOffsets
 
         IMPLICIT NONE
         INTEGER(mpi) :: i
@@ -365,6 +380,8 @@ MODULE mplapack
     !! \param [out]    emax  eigenvalue with largest absolute value
     !!
     SUBROUTINE lpqldec(a,emin,emax)
+        USE mpmod, ONLY: nConstraints, nParBlocks, mszcon, lplwrk, lapackQL, lapackTAU, &
+            lapackWORK, matConsRanges, matConsBlocks, matParBlockOffsets, vecParBlockConOffsets
 
         IMPLICIT NONE
         INTEGER(mpi) :: ib
@@ -485,6 +502,8 @@ MODULE mplapack
     !! \param [in]     t        use transposed of Q
     !!
     SUBROUTINE lpavat(t)
+        USE mpmod, ONLY: nParBlocks, globalMatD, globalRowOffsets, lplwrk, lapackQL, lapackTAU, &
+            lapackWORK, matParBlockOffsets, vecParBlockConOffsets
 
         IMPLICIT NONE
         INTEGER(mpi) :: i
@@ -580,6 +599,9 @@ MODULE mplapack
     !! Sparse matrix
     !!
     SUBROUTINE mspardiso
+        USE mpmod, ONLY: matbsz, icalcm, monpg1, monpg2, ipddbg, lunlog, nVarGlobalPar, nFitPar, &
+            globalCorrections, globalMatD, csr3RowOffsets, csr3ColumnList, lenPARDISO, &
+            listPARDISO, ipdmem
         USE mkl_pardiso
         IMPLICIT NONE
 
